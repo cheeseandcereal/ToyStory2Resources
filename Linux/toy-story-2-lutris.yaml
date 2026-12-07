@@ -14,7 +14,7 @@ notes: |
 script:
   files:
   - fix: https://github.com/cheeseandcereal/ToyStory2Fix/releases/latest/download/ToyStory2Fix.zip
-  - d7vk: https://github.com/WinterSnowfall/d7vk/releases/download/v2.4/d7vk-v2.4.zip
+  - d7vk: https://github.com/WinterSnowfall/d7vk/releases/download/v2.5/d7vk-v2.5.zip
 
   game:
     arch: win64
@@ -52,7 +52,6 @@ script:
       content: |
         d3d9.maxFrameRate = -1
         d3d9.presentInterval = 0
-        ddraw.legacySurfaceDimensions = False
   - task:
       name: set_regedit
       description: Configuring the game registry...

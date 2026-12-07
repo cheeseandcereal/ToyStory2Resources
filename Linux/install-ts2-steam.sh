@@ -4,7 +4,7 @@ umask 077
 
 stage=
 FIX_DEFAULT_URL=https://github.com/cheeseandcereal/ToyStory2Fix/releases/latest/download/ToyStory2Fix.zip
-D7VK_DEFAULT_URL=https://github.com/WinterSnowfall/d7vk/releases/download/v2.4/d7vk-v2.4.zip
+D7VK_DEFAULT_URL=https://github.com/WinterSnowfall/d7vk/releases/download/v2.5/d7vk-v2.5.zip
 
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
@@ -58,20 +58,6 @@ fetch_archive() {
     esac
 }
 
-configure_loader() {
-    # DxWrapper's exit-time resolution reset hangs in Wine window cleanup.
-    awk -v ORS='\r\n' '
-        tolower($0) ~ /^[[:space:]]*resetscreenres[[:space:]]*=/ { next }
-        { sub(/\r$/, ""); print }
-        tolower($0) ~ /^[[:space:]]*\[[[:space:]]*compatibility[[:space:]]*\]/ {
-            print "ResetScreenRes=0"
-            found = 1
-        }
-        END { if (!found) print "[Compatibility]\r\nResetScreenRes=0" }
-    ' "$stage/game/dsound.ini" > "$stage/dsound.ini"
-    mv -- "$stage/dsound.ini" "$stage/game/dsound.ini"
-}
-
 find_wscript() {
     local root vdf line library parent candidate
     local path_line='^[[:space:]]*"path"[[:space:]]*"(([^"\\]|\\.)*)"'
@@ -120,7 +106,18 @@ desktop_arg() {
     printf '"%s"' "$(desktop_string "$value")"
 }
 
-write_helpers() {
+write_game_files() {
+    cat > "$stage/game/dxvk.conf" <<'CONF'
+d3d9.maxFrameRate = -1
+d3d9.presentInterval = 0
+CONF
+    # Use the local D7VK even when Proton registers ddraw as a system KnownDLL.
+    cat > "$stage/game/toy2.exe.manifest" <<'XML'
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <assemblyIdentity type="win32" name="ToyStory2" version="1.0.0.0"/>
+  <file name="ddraw.dll"/>
+</assembly>
+XML
     install -m 700 -T -- "$donor" "$stage/game/wscript.exe"
     cat > "$stage/game/launch.vbs" <<'VBS'
 Option Explicit
@@ -260,14 +257,12 @@ main() {
     fi
     cp -- "$stage/fix"/dsound.{dll,ini} "$stage/game/"
     mv -T -- "${d7vk_dlls[0]}" "$stage/game/ddraw.dll"
-    printf 'd3d9.maxFrameRate = -1\nd3d9.presentInterval = 0\nddraw.legacySurfaceDimensions = False\n' > "$stage/game/dxvk.conf"
     mkdir -p -- "$stage/game/scripts"
     cp -- "$stage/fix"/scripts/ToyStory2Fix.{asi,ini} "$stage/game/scripts/"
-    configure_loader
     if [[ -n $fix_ini ]]; then
         cp -T -- "$fix_ini" "$stage/game/scripts/ToyStory2Fix.ini"
     fi
-    write_helpers
+    write_game_files
     # rmdir rejects files, links, mounts, and nonempty directories before the rename.
     if [[ -e $destination || -L $destination ]]; then
         rmdir -- "$destination" || die "Destination must be absent or empty: $destination"
