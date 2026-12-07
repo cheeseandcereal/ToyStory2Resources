@@ -73,7 +73,7 @@ init
 		// Inject load detection code
 
 		var hooks = new dynamic[,] {
-			{ 0, "83 EC 0C 8B 44 24 14 53"                  , 7, false }, // 0x414320 Enter PressJump_LevelOrFmv
+			{ 5, "8B 44 24 14 53 33 DB 3B C3 89 5C 24 0C"   , 8, false }, // 0x414328 Enter PressJump_LevelOrFmv, behind the 8 bytes the Archipelago client checks
 			{ 0, "8B 44  24 08 83 C4 0C"                    , 7, true  }, // 0x414546 Leave PressJump_LevelOrFmv
 			{ 0, "53 55 56 33 DB 57 66"                     , 5, true  }, // 0x414720 Enter LoadLevel
 			{ 4, "83 C4 04 5F 8B C5"                        , 5, false }, // 0x414A70 Leave LoadLevel
