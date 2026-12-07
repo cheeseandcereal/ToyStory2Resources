@@ -79,11 +79,9 @@ init
 			{ 4, "83 C4 04 5F 8B C5"                        , 5, false }, // 0x414A70 Leave LoadLevel
 			{ 0, "A1 ?? ?? ?? ?? 81 EC 10 01 00 00 53 55 56", 5, true  }, // 0x452FC0 Enter InitLevelPlay
 			{ 0, "81 C4 10 01 00 00 C3 90 90 C3"            , 6, false }, // 0x453C67 Leave InitLevelPlay
-			{ 0, "8B 7C 24 10 85 FF 74 0A"                  , 6, true  }, // 0x49AB99 Enter PlayFmv
+			{ 0, "8B 7C 24 10 85 FF 74 ?? 55"               , 6, true  }, // 0x49AB99 Enter PlayFmv
 			{ 0, "83 C4 04 5F 5D C3"                        , 5, false }, // 0x49AC26 Leave PlayFmv 1
-			{ 0, "8B C5 5F 5D"                              , 5, false }, // 0x49AC2C Leave PlayFmv 2
-			{ 0, "8B 2D ?? ?? ?? ?? 83 C4 24"               , 6, false }, // 0x4CE634 PlayFmvByFilename: start playback
-			{ 0, "83 C4 04 8B C3 5F"                        , 5, true  }  // 0x4CE6A7 PlayFmvByFilename: stop playback
+			{ 0, "8B C5 5F 5D"                              , 5, false }  // 0x49AC2C Leave PlayFmv 2
 		};
 
 		var scanner = new SignatureScanner(game, new IntPtr(0x401000), 0xDB000);
