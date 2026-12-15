@@ -37,7 +37,7 @@ trap 'exit 130' INT
 trap 'exit 143' TERM
 
 extract() {
-    local archive=$1 output=$2
+    local archive=$1 output=$2 bad
     shift 2
     if [[ ${extractor##*/} == bsdtar ]]; then
         "$extractor" -xf "$archive" -C "$output" --no-same-owner --no-same-permissions \
@@ -45,6 +45,9 @@ extract() {
     else
         "$extractor" x -y -o"$output" -- "$archive" "$@"
     fi
+    bad=$(find "$stage" \( ! -type d ! -type f -o -type f -links +1 \) -print -quit)
+    [[ -z $bad ]] || die "Archive payload contains a link or special file: $bad"
+    find "$stage" -type d -exec chmod 700 {} + -o -type f -exec chmod 600 {} +
 }
 
 fetch_archive() {
@@ -198,7 +201,7 @@ register() {
 }
 
 main() {
-    local iso destination fix=$FIX_DEFAULT_URL fix_ini= d7vk=$D7VK_DEFAULT_URL parent bad extractor
+    local iso destination fix=$FIX_DEFAULT_URL fix_ini= d7vk=$D7VK_DEFAULT_URL parent extractor
     local game_exe cd_dir icon
     local -a d7vk_dlls=()
     [[ $# -gt 0 ]] || { usage; exit 1; }
@@ -233,15 +236,11 @@ main() {
     destination=$parent/${destination##*/}
     [[ $destination != *'='* ]] || die 'Desktop executable paths cannot contain an equals sign.'
     stage=$(mktemp -d -- "$parent/.toy-story-2.XXXXXXXX")
-    mkdir -- "$stage"/{iso,fix,d7vk}
+    mkdir -- "$stage"/{iso,d7vk}
     fetch_archive "$fix" "$stage/fix.zip"
     fetch_archive "$d7vk" "$stage/d7vk.zip"
     extract "$iso" "$stage/iso"
-    extract "$stage/fix.zip" "$stage/fix" dsound.dll dsound.ini scripts/ToyStory2Fix.{asi,ini}
     extract "$stage/d7vk.zip" "$stage/d7vk" '*/x32/ddraw.dll'
-    bad=$(find "$stage" \( ! -type d ! -type f -o -type f -links +1 \) -print -quit)
-    [[ -z $bad ]] || die "Archive payload contains a link or special file: $bad"
-    find "$stage" -type d -exec chmod 700 {} + -o -type f -exec chmod 600 {} +
     mapfile -d '' -t d7vk_dlls < <(find "$stage/d7vk" -type f -path '*/x32/ddraw.dll' -print0)
     [[ ${#d7vk_dlls[@]} == 1 && -s ${d7vk_dlls[0]} ]] ||
         die 'Unsupported D7VK archive: expected exactly one nonempty */x32/ddraw.dll.'
@@ -255,10 +254,8 @@ main() {
     if [[ -n $icon ]]; then
         mv -T -- "$icon" "$stage/game/toy2.ico"
     fi
-    cp -- "$stage/fix"/dsound.{dll,ini} "$stage/game/"
+    extract "$stage/fix.zip" "$stage/game"
     mv -T -- "${d7vk_dlls[0]}" "$stage/game/ddraw.dll"
-    mkdir -p -- "$stage/game/scripts"
-    cp -- "$stage/fix"/scripts/ToyStory2Fix.{asi,ini} "$stage/game/scripts/"
     if [[ -n $fix_ini ]]; then
         cp -T -- "$fix_ini" "$stage/game/scripts/ToyStory2Fix.ini"
     fi
